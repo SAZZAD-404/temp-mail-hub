@@ -885,7 +885,7 @@ export default {
           "POST /api/emailmux/activate", "GET /api/emailmux/messages",
           "GET /api/emailmux/messages/:uuid",
           "GET /api/otpix/domains", "POST /api/otpix/box",
-          "GET /api/otpix/inbox",
+          "GET /api/otpix/inbox", "GET /api/otpix/mail",
           "POST /api/tenmin/new", "GET /api/tenmin/check",
         ],
       });
@@ -1629,8 +1629,28 @@ export default {
       }
       return json({
         ...data, addr, warning: OTPX_PUBLIC_WARNING,
-        note: "Messages come back in this response (list includes full bodies per Otpix docs). Body extraction is NOT verified on a real message — no real mail has been sent to a test inbox yet.",
+        note: "List only: messages here have id/sender/subject but NO body. Open one with GET /api/otpix/mail?addr=<address>&id=<message id> — that returns text + html + codes.",
       });
+    }
+    if (path === "/api/otpix/mail" && request.method === "GET") {
+      const addr = (url.searchParams.get("addr") || url.searchParams.get("email") || "").trim().toLowerCase();
+      const id = (url.searchParams.get("id") || "").trim();
+      if (!addr.includes("@")) return err("Pass ?addr=<full address>&id=<message id>.", 400);
+      const domain = addr.split("@")[1] || "";
+      if (!OTPX_DOMAINS_FALLBACK.includes(domain)) return err("Unknown Otpix domain. Check GET /api/otpix/domains.", 400);
+      if (!/^[a-z0-9]+$/.test(id)) return err("Pass a valid ?id=<message id> from the inbox list.", 400);
+      let res = null;
+      let data = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        res = await timedFetch(`https://otpx.top/api/mail?addr=${encodeURIComponent(addr)}&id=${encodeURIComponent(id)}`, {
+          headers: { "User-Agent": UA, Accept: "application/json" },
+        }, 45000);
+        if (res) { data = await safeJson(res); break; }
+      }
+      if (!res || res.status !== 200 || !data || !data.ok) {
+        return json(data || { error: "Otpix did not answer the message." }, res ? res.status : 502);
+      }
+      return json({ ...data, addr, warning: OTPX_PUBLIC_WARNING });
     }
 
     // --- 10-min-mail (v4; 1 FRESH domain, inbox lives ONLY 10 minutes) --------

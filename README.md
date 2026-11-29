@@ -34,7 +34,7 @@ automatic dead/alive domain checker that runs on a schedule.
 | **ilovetemp** — ILoveTempMail | 0 countable (server assigns a random domain) | Clean REST guest API: create / get / list / read / mark-read / delete | token per mailbox; messages kept only 3h |
 | **temping** — TempMail.ing | 0 countable (server assigns a random domain) | Clean REST guest API, no auth: generate / list (full bodies) / delete message; 5–60 min lifetimes | **PUBLIC inbox** |
 | **emailmux** — EmailMux | 0 countable (Gmail/Outlook/Hotmail/iCloud plus-addresses only) | Generate (provider choice) / previous / activate / list (MD5-signed) / read (direct fetch, `#email-html-data` JSON) | **PUBLIC inbox — UNFIXABLE** (shared upstream accounts; signing secret is public JS). Never for sensitive mail or important-account OTPs |
-| **otpix** — Otpix | 7, **ALL FRESH** (otpx.top, linshimail.top, tempyx.top, 3691.top, 4840.top, 8164.top, 8462.top) | Public REST: box create + inbox list (45s timeout + one retry — the site is slow) | **PUBLIC inbox** by address |
+| **otpix** — Otpix | 7, **ALL FRESH** (otpx.top, linshimail.top, tempyx.top, 3691.top, 4840.top, 8164.top, 8462.top) | Public REST: box create + inbox list + message read (`GET /api/mail?addr=&id=` — list has no body; verified live 2026-11-29) (45s timeout + one retry — the site is slow) | **PUBLIC inbox** by address |
 | **tenmin** — 10-min-mail | 1, **FRESH** (10-min-mail.com) | new-email (create) + check-email (list); session held server-side | session; inbox lives ONLY 10 minutes |
 
 **Fresh-only mode (v4):** `GET /api/domains?fresh=true` returns only the

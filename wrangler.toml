@@ -1,0 +1,19 @@
+name = "temp-mail-hub"
+main = "src/index.js"
+compatibility_date = "2026-11-28"
+
+# Same KV namespace as Stella's own Temp Mail worker, so /api/own/inbox can
+# read `inbox:<address>` keys. Hub keys use the `hub:` prefix and never
+# collide with inbox keys. Do NOT change the existing temp-mail-worker's
+# bindings — this is a separate Worker that only reads the same namespace.
+[[kv_namespaces]]
+binding = "TEMP_MAIL_HUB"
+id = "53a30d2e2a2a4544b39826684efd0d6a"
+
+# Dead/alive checker: every hour the scheduled handler checks the next slice
+# of ~35 domains (MX via DNS-over-HTTPS + provider list membership) and
+# stores {status: alive|dead|unknown, checked_at} in KV. A full cycle over
+# ~117 domains takes ~4 runs. One inbox-create spot-check runs at most
+# once per 6 hours.
+[triggers]
+crons = ["0 * * * *"]
